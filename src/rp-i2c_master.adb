@@ -219,22 +219,6 @@ package body RP.I2C_Master is
       --  This.Restart_On_Next := False;
    end Master_Receive;
 
-   function Mem_Addr_Data
-      (Size : HAL.I2C.I2C_Memory_Address_Size;
-       Addr : HAL.UInt16)
-      return HAL.UInt8_Array
-   is
-      use HAL.I2C;
-   begin
-      case Size is
-         when Memory_Size_8b =>
-            return UInt8_Array'(1 => UInt8 (Addr));
-         when Memory_Size_16b =>
-            return UInt8_Array'(1 => UInt8 (Shift_Right (Addr, 8)),
-                                2 => UInt8 (Addr and 16#FF#));
-      end case;
-   end Mem_Addr_Data;
-
    overriding
    procedure Mem_Write
      (This          : in out I2C_Master_Port;

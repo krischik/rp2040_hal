@@ -48,7 +48,7 @@ package RP.I2C_Master is
    procedure Mem_Write
      (This          : in out I2C_Master_Port;
       Addr          : HAL.I2C.I2C_Address;
-      Mem_Addr      : UInt16;
+      Mem_Addr      : HAL.UInt16;
       Mem_Addr_Size : HAL.I2C.I2C_Memory_Address_Size;
       Data          : HAL.I2C.I2C_Data;
       Status        : out HAL.I2C.I2C_Status;
@@ -58,29 +58,12 @@ package RP.I2C_Master is
    procedure Mem_Read
      (This          : in out I2C_Master_Port;
       Addr          : HAL.I2C.I2C_Address;
-      Mem_Addr      : UInt16;
+      Mem_Addr      : HAL.UInt16;
       Mem_Addr_Size : HAL.I2C.I2C_Memory_Address_Size;
       Data          : out HAL.I2C.I2C_Data;
       Status        : out HAL.I2C.I2C_Status;
       Timeout       : Natural := 1000);
 
-   procedure Set_Deadline
-      (This     : in out I2C_Master_Port;
-       Deadline : RP.Timer.Time);
-
-   procedure Write
-      (This  : in out I2C_Master_Port;
-       Addr  : UInt10;
-       Data  : UInt8_Array;
-       Error : out Boolean;
-       Stop  : Boolean := True);
-
-   procedure Read
-      (This  : in out I2C_Master_Port;
-       Addr  : UInt10;
-       Data  : out UInt8_Array;
-       Error : out Boolean;
-       Stop  : Boolean := True);
 private
    use HAL;
 
