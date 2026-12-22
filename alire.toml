@@ -1,6 +1,6 @@
 name = "rp2040_hal"
 description = "Drivers and HAL for the RP2040 micro-controller family"
-version = "2.3.0"
+version = "2.7.1"
 licenses = "BSD-3-Clause"
 
 authors = ["Jeremy Grosser"]
@@ -10,11 +10,11 @@ tags = ["embedded", "nostd", "rp2040", "raspberrypi", "drivers"]
 website = "https://pico-doc.synack.me/"
 
 [[depends-on]]
-cortex_m = "~0.5"
-atomic = "~0.5"
-hal = "~0.3"
-usb_embedded = "~0.3"
-gnat_arm_elf = "^14"
+cortex_m = "^1"
+atomic = "^1"
+hal = "^1"
+usb_embedded = "^1"
+gnat_arm_elf = ">=14 & /=15.1.2"
 
 [configuration.variables]
 Flash_Chip = {type = "Enum",  values = ["w25qxx", "generic_qspi", "generic_03"], default = "w25qxx"}

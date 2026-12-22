@@ -1,15 +1,31 @@
 --
---  Copyright 2021 (C) Jeremy Grosser
+--  Copyright 2021-2025 (C) Jeremy Grosser
 --
 --  SPDX-License-Identifier: BSD-3-Clause
 --
 with RP2040_SVD.XOSC;
 with RP2040_SVD.ROSC;
 with RP2040_SVD.WATCHDOG;
+with RP2040_SVD.VREG_AND_CHIP_RESET;
 with RP.Watchdog;
 with RP.Reset;
 
 package body RP.Clock is
+
+   Minimum_VSEL : VSEL_Volts := VSEL_1_10;
+
+   function VSEL_Bits
+      (V : VSEL_Volts)
+      return UInt4
+   is
+      function To_UInt4 is new Ada.Unchecked_Conversion (VSEL_Volts, UInt4);
+      X : UInt4;
+   begin
+      X := To_UInt4 (V);
+      X := X + 5;
+      return X;
+   end VSEL_Bits;
+
    function CLK_SELECTED_Mask (SRC : CLK_CTRL_SRC_Field)
       return CLK_SELECTED_Field
    is (Shift_Left (1, Natural (SRC)));
@@ -37,9 +53,22 @@ package body RP.Clock is
       (PLL    : PLL_Clock_Id;
        Config : PLL_Config)
    is
+      use RP2040_SVD.VREG_AND_CHIP_RESET;
       Periph : constant access PLL_Peripheral :=
          (if PLL = PLL_SYS then PLL_SYS_Periph'Access else PLL_USB_Periph'Access);
+      VREG : constant access VREG_Register := VREG_AND_CHIP_RESET_Periph.VREG'Access;
    begin
+      --  Increase VREG voltage if necessary
+      if Config.VSEL > Minimum_VSEL then
+         VREG.VSEL := VSEL_Bits (Config.VSEL);
+         Minimum_VSEL := Config.VSEL;
+      end if;
+
+      --  Wait for VREG stable
+      loop
+         exit when VREG.ROK;
+      end loop;
+
       --  Ensure PLL is stopped before configuring
       Periph.PWR := (others => <>);
 
@@ -62,7 +91,8 @@ package body RP.Clock is
    end Configure_PLL;
 
    procedure Init_PLLs
-      (XOSC_Frequency : Hertz)
+     (XOSC_Frequency : Hertz;
+      SYS_PLL_Config : PLL_Config)
    is
       use RP.Reset;
    begin
@@ -71,7 +101,7 @@ package body RP.Clock is
       Reset_Peripheral (Reset_PLL_USB);
 
       --  Assumes clk_ref = 12 MHz
-      Configure_PLL (PLL_SYS, PLL_125_MHz);
+      Configure_PLL (PLL_SYS, SYS_PLL_Config);
       Configure_PLL (PLL_USB, PLL_48_MHz);
 
       --  Switch clk_sys to pll_sys
@@ -108,7 +138,8 @@ package body RP.Clock is
 
    procedure Initialize
       (XOSC_Frequency     : XOSC_Hertz := 0;
-       XOSC_Startup_Delay : XOSC_Cycles := 770_048)
+       XOSC_Startup_Delay : XOSC_Cycles := 770_048;
+       SYS_PLL_Config     : PLL_Config := PLL_125_MHz)
    is
       use RP2040_SVD.WATCHDOG;
       Reference : Hertz;
@@ -124,7 +155,7 @@ package body RP.Clock is
          Reference := XOSC_Frequency;
          RP2040_SVD.XOSC.XOSC_Periph.STARTUP.DELAY_k := RP2040_SVD.XOSC.STARTUP_DELAY_Field (XOSC_Startup_Delay / 256);
          Set_SYS_Source (XOSC);
-         Init_PLLs (XOSC_Frequency);
+         Init_PLLs (XOSC_Frequency, SYS_PLL_Config);
       else
          Reference := ROSC_Frequency;
          Set_SYS_Source (ROSC);
