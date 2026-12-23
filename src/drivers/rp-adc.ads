@@ -3,22 +3,20 @@
 --
 --  SPDX-License-Identifier: BSD-3-Clause
 --
-with Ada.Unchecked_Conversion;
+with RP.Device_Parameters;
 with RP.Clock;
 with RP.GPIO;
 with System;
 with HAL;
 
-package RP.ADC
-   with Preelaborate
-is
+package RP.ADC is
    subtype Analog_Value is HAL.UInt12;
 
-   subtype ADC_Channel is Natural range 0 .. 4;
+   type ADC_Channel is range 0 .. RP.Device_Parameters.ADC_Channel_Count - 1;
 
    type ADC_Channels is array (ADC_Channel) of Boolean
       with Component_Size => 1,
-           Size           => 5;
+           Size           => RP.Device_Parameters.ADC_Channel_Count;
 
    type Microvolts is new Integer;
 
@@ -26,7 +24,8 @@ is
    --  resolution is fine.
    type Celsius is new Integer;
 
-   Temperature_Sensor : constant ADC_Channel := 4;
+   Temperature_Sensor : constant ADC_Channel :=
+      RP.Device_Parameters.ADC_Temperature_Channel;
 
    procedure Enable;
    procedure Disable;
@@ -95,25 +94,14 @@ is
       return Celsius;
 
    function To_ADC_Channel
+      (Pin : RP.GPIO.GPIO_Pin)
+      return ADC_Channel;
+
+   function To_ADC_Channel
       (Point : RP.GPIO.GPIO_Point)
-      return ADC_Channel
-      with Pre => Point.Pin in RP.GPIO.ADC_Pin;
+      return ADC_Channel;
 
    function FIFO_Address
       return System.Address;
-
-private
-
-   function To_UInt5 is new Ada.Unchecked_Conversion
-      (Source => ADC_Channels,
-       Target => HAL.UInt5);
-
-   function Div_Integer
-      (V : ADC_Divider)
-      return HAL.UInt16;
-
-   function Div_Fraction
-      (V : ADC_Divider)
-      return HAL.UInt8;
 
 end RP.ADC;
